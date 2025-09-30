@@ -1,5 +1,9 @@
 Revision history for DBIx::Class
 
+    * New Features
+        - MSSQL: changed default limit_dialect to "OffsetFetchNext" for MSSQL
+          2012+
+
 0.082844 2025-01-16 13:00 (UTC) 😒
     * Misc
         - Put the tiresome discussion of factors and buses under a cloche

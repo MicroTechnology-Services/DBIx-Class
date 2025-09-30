@@ -121,7 +121,9 @@ sub _select_args_to_query {
       'An ordered subselect encountered - this is not safe! Please see "Ordered Subselects" in DBIx::Class::Storage::DBI::MSSQL'
     ) unless $attrs->{unsafe_subselect_ok};
 
-    $$sql_bind->[0] =~ s/^ \s* \( \s* SELECT (?=\s) / '(SELECT TOP ' . $self->sql_maker->__max_int /exi;
+    if ($self->sql_maker->{limit_dialect} ne 'OffsetFetchNext') {
+       $$sql_bind->[0] =~ s/^ \s* \( \s* SELECT (?=\s) / '(SELECT TOP ' . $self->sql_maker->__max_int /exi;
+    }
   }
 
   $sql_bind;
@@ -151,8 +153,11 @@ sub sql_limit_dialect {
   my $self = shift;
 
   my $supports_rno = 0;
+  my $version = $self->_server_info->{normalized_dbms_version};
 
-  if (exists $self->_server_info->{normalized_dbms_version}) {
+  if ($version) {
+    return 'OffsetFetchNext' if $version >= 11; # SQL Server 2012+
+
     $supports_rno = 1 if $self->_server_info->{normalized_dbms_version} >= 9;
   }
   else {

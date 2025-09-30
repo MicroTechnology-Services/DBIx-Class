@@ -546,6 +546,22 @@ sub _where_op_multicolumn_in {
 ### Code that mostly used to be in DBIC::SQLMaker::LimitDialects
 ###
 
+sub _OffsetFetchNext {
+    my ( $self, $sql, $rs_attrs, $rows, $offset ) = @_;
+    $offset ||= 0;
+    # OFFSET requires order, use the same default as RowNumberOver
+    my $requested_order = (delete $rs_attrs->{order_by}) || $self->_rno_default_order;
+    my $rno_ord = $self->_order_by($requested_order);
+
+    $sql .= $self->_parse_rs_attrs( $rs_attrs )
+      . $rno_ord
+      . " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+    push @{$self->{limit_bind}},
+      [ $self->__offset_bindtype => $offset ],
+      [ $self->__rows_bindtype => $rows ];
+    return $sql;
+}
+
 sub _LimitOffset {
     my ( $self, $sql, $rs_attrs, $rows, $offset ) = @_;
     $sql .= $self->_parse_rs_attrs( $rs_attrs ) . " LIMIT ?";
